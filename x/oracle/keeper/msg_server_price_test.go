@@ -155,3 +155,25 @@ func TestPriceMsgServerDelete(t *testing.T) {
 		})
 	}
 }
+
+func TestPriceMsgServerAuthorityRecovery(t *testing.T) {
+	f := initFixture(t)
+	srv := keeper.NewMsgServerImpl(f.keeper)
+	squatter, err := f.addressCodec.BytesToString([]byte("squatterAddr________________"))
+	require.NoError(t, err)
+	authority, err := f.addressCodec.BytesToString(f.keeper.GetAuthority())
+	require.NoError(t, err)
+
+	_, err = srv.CreatePrice(f.ctx, &types.MsgCreatePrice{Creator: squatter, Symbol: "BTC", Rate: 1})
+	require.NoError(t, err)
+
+	// Module authority (governance) can correct a squatted symbol.
+	_, err = srv.UpdatePrice(f.ctx, &types.MsgUpdatePrice{Creator: authority, Symbol: "BTC", Rate: 100})
+	require.NoError(t, err)
+	rst, err := f.keeper.Price.Get(f.ctx, "BTC")
+	require.NoError(t, err)
+	require.Equal(t, uint64(100), rst.Rate)
+
+	_, err = srv.DeletePrice(f.ctx, &types.MsgDeletePrice{Creator: authority, Symbol: "BTC"})
+	require.NoError(t, err)
+}

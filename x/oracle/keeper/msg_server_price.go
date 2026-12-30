@@ -1,6 +1,7 @@
 package keeper
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -41,7 +42,8 @@ func (k msgServer) CreatePrice(ctx context.Context, msg *types.MsgCreatePrice) (
 }
 
 func (k msgServer) UpdatePrice(ctx context.Context, msg *types.MsgUpdatePrice) (*types.MsgUpdatePriceResponse, error) {
-	if _, err := k.addressCodec.StringToBytes(msg.Creator); err != nil {
+	creatorBytes, err := k.addressCodec.StringToBytes(msg.Creator)
+	if err != nil {
 		return nil, errorsmod.Wrap(sdkerrors.ErrInvalidAddress, fmt.Sprintf("invalid signer address: %s", err))
 	}
 
@@ -56,7 +58,7 @@ func (k msgServer) UpdatePrice(ctx context.Context, msg *types.MsgUpdatePrice) (
 	}
 
 	// Checks if the msg creator is the same as the current owner
-	if msg.Creator != val.Creator {
+	if msg.Creator != val.Creator && !bytes.Equal(creatorBytes, k.GetAuthority()) {
 		return nil, errorsmod.Wrap(sdkerrors.ErrUnauthorized, "incorrect owner")
 	}
 
@@ -76,7 +78,8 @@ func (k msgServer) UpdatePrice(ctx context.Context, msg *types.MsgUpdatePrice) (
 }
 
 func (k msgServer) DeletePrice(ctx context.Context, msg *types.MsgDeletePrice) (*types.MsgDeletePriceResponse, error) {
-	if _, err := k.addressCodec.StringToBytes(msg.Creator); err != nil {
+	creatorBytes, err := k.addressCodec.StringToBytes(msg.Creator)
+	if err != nil {
 		return nil, errorsmod.Wrap(sdkerrors.ErrInvalidAddress, fmt.Sprintf("invalid signer address: %s", err))
 	}
 
@@ -91,7 +94,7 @@ func (k msgServer) DeletePrice(ctx context.Context, msg *types.MsgDeletePrice) (
 	}
 
 	// Checks if the msg creator is the same as the current owner
-	if msg.Creator != val.Creator {
+	if msg.Creator != val.Creator && !bytes.Equal(creatorBytes, k.GetAuthority()) {
 		return nil, errorsmod.Wrap(sdkerrors.ErrUnauthorized, "incorrect owner")
 	}
 
